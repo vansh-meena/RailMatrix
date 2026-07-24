@@ -16,6 +16,7 @@ import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.List;
 
 public class PaymentGUI extends JFrame {
@@ -31,6 +32,8 @@ public class PaymentGUI extends JFrame {
     private static final Color ERROR_RED    = new Color(200, 50, 50);
 
     // Booking details passed from SearchResultGUI
+    private final String departure;
+    private final String destination;
     private final int userId;
     private final int trainId;
     private final String trainName;
@@ -43,11 +46,14 @@ public class PaymentGUI extends JFrame {
     private JButton payBtn;
 
     public PaymentGUI(int userId, int trainId, String trainName,
+                      String departure, String destination,
                       Date journeyDate, List<Passenger> passengers,
-                      double totalFare) {
+                      double totalFare){
         this.userId      = userId;
         this.trainId     = trainId;
         this.trainName   = trainName;
+        this.departure = departure;
+        this.destination = destination;
         this.journeyDate = journeyDate;
         this.passengers  = passengers;
         this.totalFare   = totalFare;
@@ -516,22 +522,28 @@ public class PaymentGUI extends JFrame {
                             paxDAO.addPassenger(passengers.get(i), bookingId, i + 1);
                         }
 
-                        // Send confirmation email in background thread
                         String userEmail = getUserEmail(userId);
                         String userName  = getUserName(userId);
-                        if (userEmail != null) {
-                            new Thread(() ->
-                                    EmailService.sendBookingConfirmation(
-                                            userEmail, userName,
-                                            bookingId, trainName,
-                                            "", "", // departure/destination
-                                            journeyDate.toString(),
-                                            passengers.size(),
-                                            totalFare,
-                                            selectedMethod
-                                    )
-                            ).start();
+
+                        // Send confirmation email in background thread
+                        List<String[]> paxDetails = new ArrayList<>();
+                        for (Passenger p : passengers) {
+                            paxDetails.add(new String[]{
+                                    p.getPassengerName(),
+                                    String.valueOf(p.getAge()),
+                                    p.getGender()
+                            });
                         }
+
+                        EmailService.sendBookingConfirmation(
+                                userEmail, userName,
+                                bookingId, trainName,
+                                departure, destination,
+                                journeyDate.toString(),
+                                paxDetails,
+                                totalFare,
+                                selectedMethod
+                        );
 
                         // Show success dialog
                         showSuccessDialog(bookingId);

@@ -2,13 +2,15 @@ package com.smartrail.util;
 
 import jakarta.mail.*;
 import jakarta.mail.internet.*;
+
+import java.util.List;
 import java.util.Properties;
 
 public class EmailService {
 
     // ── Gmail SMTP config ────────────────────────────────────────
-    private static final String FROM_EMAIL    = "vansh.23bcon1705@jecrcu.edu.in"; // replace
-    private static final String FROM_PASSWORD = "jfvkvutdupctrdej";    // replace (App Password, not Gmail password)
+    private static final String FROM_EMAIL    = "railmatrix.booking@gmail.com"; // replace
+    private static final String FROM_PASSWORD = "nazmghbzvejvwsxt";    // replace (App Password, not Gmail password)
     private static final String FROM_NAME     = "RailMatrix Bookings";
 
     private static Session createSession() {
@@ -18,13 +20,16 @@ public class EmailService {
         props.put("mail.smtp.host",            "smtp.gmail.com");
         props.put("mail.smtp.port",            "587");
         props.put("mail.smtp.ssl.trust",       "smtp.gmail.com");
-
-        return Session.getInstance(props, new Authenticator() {
+        props.put("mail.smtp.connectiontimeout", "10000");
+        props.put("mail.smtp.timeout", "10000");
+        Session session = Session.getInstance(props, new Authenticator() {
             @Override
             protected PasswordAuthentication getPasswordAuthentication() {
                 return new PasswordAuthentication(FROM_EMAIL, FROM_PASSWORD);
             }
         });
+        session.setDebug(true);
+        return session;
     }
 
     // ────────────────────────────────────────────────────────────
@@ -33,7 +38,7 @@ public class EmailService {
     public static void sendBookingConfirmation(String toEmail, String userName,
                                                int bookingId, String trainName,
                                                String departure, String destination,
-                                               String journeyDate, int passengers,
+                                               String journeyDate, List<String[]> passengerDetails,
                                                double totalFare, String paymentMethod) {
         try {
             Session session = createSession();
@@ -44,7 +49,7 @@ public class EmailService {
             msg.setSubject("Booking Confirmed! #" + bookingId + " — " + trainName);
 
             String body = buildBookingEmailHTML(userName, bookingId, trainName,
-                    departure, destination, journeyDate, passengers, totalFare, paymentMethod);
+                    departure, destination, journeyDate, passengerDetails, totalFare, paymentMethod);
 
             msg.setContent(body, "text/html; charset=utf-8");
             Transport.send(msg);
@@ -90,8 +95,19 @@ public class EmailService {
     private static String buildBookingEmailHTML(String userName, int bookingId,
                                                 String trainName, String departure,
                                                 String destination, String journeyDate,
-                                                int passengers, double totalFare,
+                                                List<String[]> passengerDetails, double totalFare,
                                                 String paymentMethod) {
+        StringBuilder paxRows = new StringBuilder();
+        for (int i = 0; i < passengerDetails.size(); i++) {
+            String[] p = passengerDetails.get(i);
+            paxRows.append("""
+        <div class="ticket-row">
+            <span class="ticket-label">Passenger %d</span>
+            <span class="ticket-value">%s | Age: %s | %s</span>
+        </div>
+        """.formatted(i+1, p[0], p[1], p[2]));
+        }
+
         return """
             <!DOCTYPE html>
             <html>
@@ -159,6 +175,13 @@ public class EmailService {
                                 <span class="ticket-value success-badge">✓ %s</span>
                             </div>
                         </div>
+                        
+                        <div class="ticket" style="margin-top:12px;">
+                                <div class="ticket-row">
+                                    <span class="ticket-label" style="font-weight:bold;">Passenger Details</span>
+                                </div>
+                                %s
+                            </div>
 
                         <div class="total">
                             <span class="total-label">Total Paid</span>
@@ -177,11 +200,16 @@ public class EmailService {
             </body>
             </html>
             """.formatted(
-                userName, bookingId,
-                departure, destination,
-                trainName, journeyDate,
-                passengers, paymentMethod,
-                String.format("%.0f", totalFare)
+                userName,                    // %s - greeting
+                bookingId,                   // %d - booking id
+                departure,                   // %s - from
+                destination,                 // %s - to
+                trainName,                   // %s - train
+                journeyDate,                 // %s - date
+                passengerDetails.size(),     // %d - passengers count
+                paymentMethod,               // %s - payment method
+                paxRows.toString(),          // %s - passenger rows
+                String.format("%.0f", totalFare) // %s - total
         );
     }
 

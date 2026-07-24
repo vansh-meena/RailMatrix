@@ -146,7 +146,7 @@ public class SearchResultGUI extends JFrame {
             String toName = rsTo.getString("station_name");
 
             // STEP 2: Find trains that have BOTH stations in their route
-            // and the from stop comes before the to stop
+            // and the form stop comes before the to stop
             String query = """
             SELECT DISTINCT
                 t.train_id,
@@ -526,6 +526,8 @@ public class SearchResultGUI extends JFrame {
                     loggedInUserId,
                     trainId,
                     trainName,
+                    from,      // already available in SearchResultGUI
+                    to,        // already available in SearchResultGUI
                     journeyDate,
                     passengerList,
                     fare
