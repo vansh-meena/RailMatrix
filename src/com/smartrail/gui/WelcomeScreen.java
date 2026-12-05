@@ -33,8 +33,7 @@ public class WelcomeScreen extends JFrame {
 
         // ── Startup: generate schedules ─────────────────────────
         new Thread(() -> {
-            try {
-                Connection con = DBConnection.getConnection();
+            try (Connection con = DBConnection.getConnection()) {
                 TrainDAO trainDAO = new TrainDAO(con);
                 for (int i = 1; i <= 30; i++) trainDAO.generateUpcomingSchedules(i);
             } catch (Exception e) { e.printStackTrace(); }

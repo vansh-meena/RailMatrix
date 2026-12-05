@@ -182,7 +182,7 @@ public class AdminDashboardGUI extends JFrame {
             grid.add(statCard("Total Stations",  queryCount(con, "SELECT COUNT(*) FROM stations"),      "🚉", new Color(220, 240, 255)));
             grid.add(statCard("Total Bookings",  queryCount(con, "SELECT COUNT(*) FROM bookings"),      "🎫", new Color(220, 255, 235)));
             grid.add(statCard("Total Users",     queryCount(con, "SELECT COUNT(*) FROM users"),         "👥", new Color(255, 240, 220)));
-            grid.add(statCard("Today's Bookings",queryCount(con, "SELECT COUNT(*) FROM bookings WHERE DATE(booking_time) = CURDATE()"), "📅", new Color(255, 230, 230)));
+            grid.add(statCard("Today's Bookings",queryCount(con, "SELECT COUNT(*) FROM bookings WHERE DATE(booking_time) = CURRENT_DATE"), "📅", new Color(255, 230, 230)));
             grid.add(statCard("Active Routes",   queryCount(con, "SELECT COUNT(*) FROM routes WHERE is_active = 1"), "🗺", new Color(240, 230, 255)));
         } catch (Exception e) {
             e.printStackTrace();

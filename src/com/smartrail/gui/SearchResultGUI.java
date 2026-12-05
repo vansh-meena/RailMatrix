@@ -119,8 +119,8 @@ public class SearchResultGUI extends JFrame {
     private void loadResults() {
         resultsPanel.removeAll();
 
-        try {
-            Connection con = DBConnection.getConnection();
+
+        try (Connection con = DBConnection.getConnection()) {
 
             // STEP 1: Get station IDs for from/to names (partial match)
             String stationQuery = "SELECT station_id, station_name FROM stations WHERE LOWER(station_name) LIKE LOWER(?)";

@@ -195,15 +195,15 @@ public class TrainDAO {
     public void generateUpcomingSchedules(int daysAhead) {
         try {
             String query = """
-            INSERT INTO train_schedule (train_id, journey_date, available_seats)
-            SELECT t.train_id, DATE_ADD(CURDATE(), INTERVAL ? DAY), t.total_seats
-            FROM trains t
-            WHERE NOT EXISTS (
-                SELECT 1 FROM train_schedule ts
-                WHERE ts.train_id = t.train_id
-                AND ts.journey_date = DATE_ADD(CURDATE(), INTERVAL ? DAY)
-            )
-        """;
+                 INSERT INTO train_schedule (train_id, journey_date, available_seats)
+                 SELECT t.train_id, CURRENT_DATE + ?, t.total_seats
+                 FROM trains t
+                 WHERE NOT EXISTS (
+                    SELECT 1 FROM train_schedule ts
+                    WHERE ts.train_id = t.train_id
+                    AND ts.journey_date = CURRENT_DATE + ?
+                )
+            """;
             PreparedStatement ps = con.prepareStatement(query);
             ps.setInt(1, daysAhead);
             ps.setInt(2, daysAhead);

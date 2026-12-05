@@ -113,7 +113,7 @@ public class CancelBookingGUI extends JFrame {
                             FROM bookings b
                             JOIN trains t ON t.train_id = b.train_id
                             WHERE b.user_id = ?
-                              AND b.journey_date >= CURDATE()
+                              AND b.journey_date >= CURRENT_DATE
                               AND b.status = 'ACTIVE'
                             ORDER BY b.journey_date ASC
                         """;

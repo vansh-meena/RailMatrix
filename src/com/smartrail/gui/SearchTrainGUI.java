@@ -1,4 +1,6 @@
 package com.smartrail.gui;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 import com.smartrail.dao.RouteDAO;
 import com.smartrail.service.RouteService;
@@ -11,9 +13,20 @@ import java.util.List;
 
 public class SearchTrainGUI extends JFrame {
 
+    private Connection con;
+
     public SearchTrainGUI() throws Exception {
 
-        RouteDAO routeDAO = new RouteDAO(DBConnection.getConnection());
+        con = DBConnection.getConnection();
+        RouteDAO routeDAO = new RouteDAO(con);
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                try { if (con != null) con.close(); }
+                catch (Exception ex) { ex.printStackTrace(); }
+            }
+        });
 
         setTitle("Search Train Route");
 
@@ -90,7 +103,7 @@ public class SearchTrainGUI extends JFrame {
                 }
 
             } catch (Exception ex) {
-
+                ex.printStackTrace();
                 resultArea.setText("Invalid Input!");
             }
         });
