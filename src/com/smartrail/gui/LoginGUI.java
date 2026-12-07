@@ -7,6 +7,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
+import com.smartrail.util.EmailService;
 
 public class LoginGUI extends JFrame {
 
@@ -151,6 +152,15 @@ public class LoginGUI extends JFrame {
 
         if (user == null) {
             setStatus("Incorrect password. Please try again.", ERROR_RED);
+        }
+        else if (!userDAO.isVerified(email)) {
+            setStatus("Please verify your email first. Sending a code...", ERROR_RED);
+            String userName = user.getName();
+            new Thread(() -> {
+                String code = userDAO.createVerificationCode(email);
+                if (code != null) EmailService.sendVerificationCode(email, userName, code);
+                SwingUtilities.invokeLater(() -> { dispose(); new VerifyEmailGUI(email, userName); });
+            }).start();
         } else {
             setStatus("Login successful! Welcome " + user.getName(), SUCCESS_GREEN);
             Timer t = new Timer(1000, e -> { dispose(); new UserDashboard(user.getUserId(), user.getName(), user.getEmail()); });

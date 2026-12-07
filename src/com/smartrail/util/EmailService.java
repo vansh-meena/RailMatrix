@@ -10,8 +10,35 @@ public class EmailService {
 
     // ── Gmail SMTP config ────────────────────────────────────────
     private static final String FROM_EMAIL    = "railmatrix.booking@gmail.com"; // replace
-    private static final String FROM_PASSWORD = "nazmghbzvejvwsxt";    // replace (App Password, not Gmail password)
+    private static final String FROM_PASSWORD = AppConfig.get("mail.password");
     private static final String FROM_NAME     = "RailMatrix Bookings";
+
+    public static boolean sendVerificationCode(String toEmail, String userName, String code) {
+        try {
+            Session session = createSession();
+            Message msg = new MimeMessage(session);
+            msg.setFrom(new InternetAddress(FROM_EMAIL, FROM_NAME));
+            msg.setRecipients(Message.RecipientType.TO, InternetAddress.parse(toEmail));
+            msg.setSubject("Your RailMatrix verification code");
+
+            String safeName = userName.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            String body = """
+            <div style="font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;">
+              <h2 style="color:#483478;">RailMatrix</h2>
+              <p>Hello <b>%s</b>, use this code to verify your email:</p>
+              <p style="font-size:32px;font-weight:bold;letter-spacing:6px;color:#483478;">%s</p>
+              <p style="color:#888;">The code expires in 10 minutes. If you didn't sign up, ignore this email.</p>
+            </div>
+            """.formatted(safeName, code);
+
+            msg.setContent(body, "text/html; charset=utf-8");
+            Transport.send(msg);
+            return true;
+        } catch (Exception e) {
+            System.err.println("Failed to send verification email: " + e.getMessage());
+            return false;
+        }
+    }
 
     private static Session createSession() {
         Properties props = new Properties();
@@ -28,7 +55,7 @@ public class EmailService {
                 return new PasswordAuthentication(FROM_EMAIL, FROM_PASSWORD);
             }
         });
-        session.setDebug(true);
+        session.setDebug(false);
         return session;
     }
 

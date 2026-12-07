@@ -9,6 +9,7 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
+import com.smartrail.util.EmailService;
 
 public class RegisterGUI extends JFrame {
 
@@ -165,23 +166,37 @@ public class RegisterGUI extends JFrame {
 
         UserDAO userDAO = new UserDAO();
 
-        if (userDAO.isUserExists(email)) {
-            setStatus("Email already registered. Try logging in.", ERROR_RED); return;
-        }
-
         User user = new User();
         user.setName(name);
         user.setEmail(email);
         user.setPassword(pass);
 
-        if (userDAO.register(user)) {
-            setStatus("Registration successful! Redirecting...", SUCCESS_GREEN);
-            Timer t = new Timer(1200, e -> { dispose(); new LoginGUI(); });
-            t.setRepeats(false);
-            t.start();
+        boolean saved;
+        if (userDAO.isUserExists(email)) {
+            if (userDAO.isVerified(email)) {
+                setStatus("Email already registered. Try logging in.", ERROR_RED); return;
+            }
+            saved = userDAO.resetUnverified(user);   // retry for a never-verified account
         } else {
-            setStatus("Registration failed. Please try again.", ERROR_RED);
+            saved = userDAO.register(user);
         }
+        if (!saved) {
+            setStatus("Registration failed. Please try again.", ERROR_RED); return;
+        }
+
+        setStatus("Sending verification code...", TEXT_GREY);
+        new Thread(() -> {
+            String code = userDAO.createVerificationCode(email);
+            boolean sent = code != null && EmailService.sendVerificationCode(email, name, code);
+            SwingUtilities.invokeLater(() -> {
+                if (code != null && !sent) {
+                    setStatus("Could not send the code. Check your email address and try again.", ERROR_RED);
+                } else {
+                    dispose();
+                    new VerifyEmailGUI(email, name);
+                }
+            });
+        }).start();
     }
 
     private void setStatus(String msg, Color color) {
