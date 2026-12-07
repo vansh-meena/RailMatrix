@@ -6,6 +6,7 @@ import { useStations } from '@/lib/StationsContext';
 import { supabase } from '@/lib/supabase';
 import { formatDate, formatMoney, formatTime } from '@/lib/format';
 import { Passenger, PaymentMethod, SearchTrainRow } from '@/lib/types';
+import { notifyBooking } from '@/lib/notify';
 
 const GENDERS: Passenger['gender'][] = ['Male', 'Female', 'Other'];
 
@@ -127,6 +128,7 @@ export default function Booking() {
       setBookingError(error.message);
       return;
     }
+    void notifyBooking('booked', data as number);
     navigate(`/booking/${data}`, { replace: true });
   };
 

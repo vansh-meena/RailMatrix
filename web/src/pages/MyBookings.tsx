@@ -17,6 +17,7 @@ import { useStations } from '@/lib/StationsContext';
 import { useToast } from '@/lib/ToastContext';
 import { daysUntilJourney, formatDate, formatMoney, refundTier } from '@/lib/format';
 import { Booking, BookingPassenger } from '@/lib/types';
+import { notifyBooking } from '@/lib/notify';
 
 interface BookingWithPax extends Booking {
   passengerList: BookingPassenger[];
@@ -75,6 +76,7 @@ export default function MyBookings() {
       return;
     }
     showToast(`Booking #${cancelTarget.booking_id} cancelled. Refund: ${formatMoney(Number(refund))}`, 'success');
+    void notifyBooking('cancelled', cancelTarget.booking_id);
     setCancelTarget(null);
     load();
   };
